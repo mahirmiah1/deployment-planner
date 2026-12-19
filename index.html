@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deployment Planner</title>
+<meta name="claude:search" content="Deployment Planner is a demo tool for planning, sequencing and tracking the rollout of AI and technology initiatives across teams at a fictional enterprise. You can track commitments, read a roadmap with milestones, inspect a cross-team dependency matrix, check production readiness and adoption of AI initiatives, and compare saved plan baselines. It looks like a clean portfolio management dashboard with an ice-blue ground and dark ink header. Also known as a PMO roadmap tool, delivery tracker or rollout planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Idea: a rollout control room. Ice ground, ink header, one hot pink accent for "today", critical path and the AI action. */
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2e3c);--soft:light-dark(#eef8fb,#0a2835);--ink:light-dark(#06222e,#e2f1f6);--mut:light-dark(#46616c,#97b6c2);--line:light-dark(#c3dce5,#1d4858);--top:light-dark(#06222e,#021821);
+--acc:#ff2e7e;--acct:light-dark(#c4155d,#ff7aae);
+--ok:light-dark(#0b7a78,#45c6c2);--okt:light-dark(#d3efee,#0e3b3d);--risk:light-dark(#a35f00,#f3b24c);--riskt:light-dark(#fbebd0,#3d2f12);
+--late:light-dark(#c42b2b,#ff8080);--latet:light-dark(#fadcdc,#46191d);--done:light-dark(#566b75,#a0b7c1);--donet:light-dark(#e3eaed,#1b3540);
+--hd:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--r:8px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--hd);font-weight:600;margin:0;line-height:1.1}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--top);color:#e6f5fa}
+.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:8px 14px;padding:0 max(16px,3vw);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 19px var(--hd);white-space:nowrap;min-height:60px}
+#nav{display:flex;gap:2px;flex:1 1 auto}
+#nav button{background:none;border:0;color:#9cc2d0;padding:0 10px;min-height:60px;font-weight:600;font-size:14.5px;border-bottom:3px solid transparent;white-space:nowrap;flex:none}
+#nav button:hover{color:#fff}
+#nav button[aria-current=page]{color:#fff;border-bottom-color:var(--acc)}
+.acts{display:flex;gap:6px;margin-left:auto}
+.tb{background:none;border:1px solid #2b5869;color:#e6f5fa;border-radius:6px;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.tb:hover{border-color:#77abbd}
+kbd{font:600 13px var(--hd);border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.75}
+@media(max-width:1120px){#nav{order:3;flex-basis:100%;overflow-x:auto;margin:0 calc(-1*max(16px,3vw));padding:0 max(16px,3vw)}#nav button{min-height:46px}}
+@media(max-width:520px){.brand{font-size:17px}.rolenote{display:none}}
+.ctx{background:var(--panel);border-bottom:1px solid var(--line)}
+.ctx .in{max-width:1240px;margin:0 auto;padding:8px max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.tag{font-size:13px;font-weight:600;color:var(--mut)}
+.fld{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);font-weight:600}
+select,input[type=text],input[type=password],input[type=date],input[type=search]{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 10px;font-size:16px;color:var(--ink);max-width:100%}
+.btn{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 14px;font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.hot{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;font-size:14px;padding:0 10px}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.rolenote{font-size:13px;color:var(--mut);flex:1 1 260px}
+</style>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#tracker" aria-label="Deployment Planner home">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="15" height="4.5" rx="2" fill="#7fd3ea"/><rect x="8" y="11.75" width="18" height="4.5" rx="2" fill="#ff2e7e"/><rect x="4" y="18.5" width="12" height="4.5" rx="2" fill="#dff1f7"/></svg>
+      Deployment Planner
+    </a>
+    <nav id="nav" aria-label="Views">
+      <button data-a="view" data-v="tracker">Commitment Tracker</button>
+      <button data-a="view" data-v="roadmap">Roadmap</button>
+      <button data-a="view" data-v="dependencies">Dependencies</button>
+      <button data-a="view" data-v="adoption">Adoption &amp; Readiness</button>
+      <button data-a="view" data-v="snapshots">Snapshots</button>
+    </nav>
+    <div class="acts">
+      <button class="tb" data-a="search" aria-label="Search">Search<kbd>/</kbd></button>
+      <button class="tb" data-a="settings">Settings</button>
+      <button class="tb" data-a="about">About</button>
+    </div>
+  </div>
+</header>
+<div class="ctx">
+  <div class="in">
+    <span class="tag">Meridian Group · fictional sample data</span>
+    <label class="fld" for="role">View as
+      <select id="role"><option value="delivery">Delivery Lead</option><option value="portfolio">Portfolio Lead</option><option value="exec">Executive</option></select>
+    </label>
+    <label class="fld" for="pf">Portfolio
+      <select id="pf"><option value="all">All portfolios</option></select>
+    </label>
+    <button class="btn sm" id="undoBtn" data-a="undo" disabled>Undo</button>
+    <span class="rolenote" id="roleNote"></span>
+  </div>
+</div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:24px max(16px,3vw) 56px}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px}
+.hd h1{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.01em;line-height:1.05}
+.hd p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.panel h2{font-size:21px;margin-bottom:4px}
+.panel h3{font-size:17px;margin:16px 0 6px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.note{color:var(--mut);font-size:14px;margin:0 0 12px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.g2>.panel{margin-bottom:0}.g2{margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.tile{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+button.tile:hover{border-color:var(--mut)}
+.tile b{font:600 40px/1 var(--hd);font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--mut);font-weight:600}
+.tile small{font-size:13px;color:var(--mut)}
+.tile[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tile.late b{color:var(--late)}.tile.risk b{color:var(--risk)}.tile.on b{color:var(--ok)}.tile.done b{color:var(--done)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.c-on,.c-agreed{background:var(--okt);color:var(--ok)}.c-risk{background:var(--riskt);color:var(--risk)}.c-late{background:var(--latet);color:var(--late)}.c-done,.c-delivered{background:var(--donet);color:var(--done)}
+.crit{border:1px solid var(--acc);color:var(--acct)}
+.aic{background:var(--ink);color:var(--panel)}
+.stg{border:1px solid var(--line);color:var(--mut)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;gap:10px;align-items:center;padding:10px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%;color:var(--ink);border-radius:4px}
+button.row:hover{background:var(--soft)}
+.row .m{flex:1}
+.t{font-weight:600}
+.s{font-size:14px;color:var(--mut)}
+.row .d{font:600 14px var(--hd);white-space:nowrap;text-align:right}
+.lt{color:var(--late)}
+.empty{color:var(--mut);padding:12px 4px;margin:0}
+.lk{background:none;border:0;padding:0;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;text-align:left}
+.lk:hover{text-decoration-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td select,td input{min-height:40px}
+.warnline{display:block;font-size:13px;color:var(--late);margin-top:2px}
+.hb{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--soft);gap:2px}
+.hb i{display:block}
+.b-on{background:var(--ok)}.b-risk{background:var(--risk)}.b-late{background:var(--late)}.b-done{background:var(--done)}
+.prow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,110px);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow .s{text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px;align-items:center}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .dm0{transform:rotate(45deg)}
+.legend .tl{width:3px;height:14px;background:var(--acc)}
+.legend .cr{transform:rotate(45deg);border:2px solid var(--ink);background:var(--panel)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:0 14px;min-height:42px;font-weight:600;font-size:14px;border-left:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fc{min-height:38px;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:0 12px;font-weight:600;font-size:14px;color:var(--ink);text-align:left}
+.fc[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-size:13px;color:var(--mut);font-weight:600}.stack td:empty{display:none}.prow{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.prow .s{grid-column:1/-1;text-align:left}}
+</style>
+<style>
+.rmwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.rm{position:relative}
+.rhr{display:flex;border-bottom:1px solid var(--line)}
+.rmhead{position:relative;height:40px;flex:none}
+.rmhead span{position:absolute;top:0;height:40px;display:flex;align-items:center;padding-left:8px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden}
+.lines{position:absolute;top:0;bottom:0;z-index:0;pointer-events:none}
+.lines i{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.rrow,.rg{display:flex;min-height:48px;border-bottom:1px solid var(--line)}
+.rrow{cursor:pointer}
+.rrow:hover .rl,.rrow:focus-visible .rl{background:var(--soft)}
+.rl{position:sticky;left:0;z-index:3;background:var(--panel);width:var(--lw);flex:none;padding:6px 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.rl b{font-size:14px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl small{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg{min-height:36px;background:var(--soft)}.rg .rl{background:var(--soft)}
+.rg b{font:600 14px var(--hd)}
+.sq{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px}
+.rt{position:relative;flex:none}
+.bar{position:absolute;top:14px;height:20px;border-radius:4px;opacity:.88}
+.bar.late{outline:2px solid var(--late);outline-offset:2px}
+.bar.risk{outline:2px dashed var(--risk);outline-offset:2px}
+.bar.done{opacity:.4}
+.dm{position:absolute;top:17px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);border:2px solid var(--panel);z-index:1}
+.dm.cm{width:16px;height:16px;margin-left:-8px;top:16px;border-color:var(--ink)}
+.today{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--acc);z-index:2;pointer-events:none}
+.today span{position:absolute;top:44px;left:5px;background:var(--acc);color:#fff;font-size:13px;font-weight:600;padding:0 6px;border-radius:3px;white-space:nowrap}
+.corner{font-size:13px;font-weight:600;color:var(--mut)}
+</style>
+<style>
+.mx{border-collapse:collapse;min-width:560px}
+.mx th,.mx td{border:1px solid var(--line);text-align:center;padding:0}
+.mx thead th{padding:8px 6px;font-size:13px;white-space:normal;min-width:76px}
+.mx th.r{text-align:left;padding:8px 10px;white-space:nowrap;font-size:14px;color:var(--ink)}
+.mx button{width:100%;min-height:48px;border:0;font:600 17px var(--hd);background:transparent;color:var(--ink)}
+.mx .w-late{background:var(--latet);color:var(--late)}.mx .w-risk{background:var(--riskt);color:var(--risk)}.mx .w-agreed{background:var(--okt);color:var(--ok)}.mx .w-delivered{background:var(--donet);color:var(--done)}
+.mx button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.mx td.self{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--soft) 6px 12px)}
+.aiout{white-space:pre-wrap;background:var(--soft);border-radius:6px;padding:14px 16px;font-size:15px;margin:10px 0}
+.lbl{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:4px;background:var(--riskt);color:var(--risk)}
+.lbl.live{background:var(--okt);color:var(--ok)}
+.idl{background:none;border:0;padding:0;font:600 14px var(--hd);color:var(--acct);text-decoration:underline;text-underline-offset:2px}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.ct{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rowx{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:9px;font-size:14px;padding:4px 0;border:0;background:none;text-align:left;width:100%;min-height:34px;color:var(--ink)}
+button.ck:hover{background:var(--soft)}
+.ck svg{flex:none}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.spark{width:100%;height:96px;display:block}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:-4px}
+.dots{display:inline-flex;gap:3px;vertical-align:-1px}.dots i{width:12px;height:12px;border-radius:2px;background:var(--line)}.dots i.y{background:var(--ok)}
+.nl{display:flex;align-items:center;justify-content:center;height:96px;background:var(--soft);border-radius:6px;color:var(--mut);font-size:14px}
+.sh{position:relative;height:14px;background:var(--soft);border-radius:3px;min-width:110px}
+.sh i{position:absolute;top:0;bottom:0}
+.sh .mid{left:50%;width:1px;background:var(--mut)}
+.sh .pl{left:50%;background:var(--late)}.sh .mi{right:50%;background:var(--ok)}
+.snaprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.snaprow .m{flex:1 1 200px}
+</style>
+<main id="view" aria-live="polite"></main>
+
+<style>
+#scrim{position:fixed;inset:0;background:rgba(2,20,28,.45);z-index:39}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--panel);z-index:40;border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-24px 0 48px -24px rgba(0,0,0,.45)}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.dh h2{font-size:26px;margin-top:4px}
+.x{width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;border-radius:6px;color:var(--ink);flex:none}
+.x:hover{background:var(--soft)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0 0 8px;font-size:15px}
+.kv dt{color:var(--mut);font-weight:600}.kv dd{margin:0}
+#drawer h3{font-size:17px;margin:18px 0 4px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(580px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(2,20,28,.5)}
+.dlh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line)}
+.dlh h2{font-size:20px}
+.dlb{padding:16px 18px 20px}
+.dlb label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.dlb input[type=text],.dlb input[type=password]{width:100%}
+.dlb .help{font-size:14px;color:var(--mut);margin:6px 0 0}
+.tog{display:flex!important;align-items:center;gap:10px;margin:0!important;min-height:44px}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+.danger{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+#pal{margin-top:8vh;vertical-align:top}
+#pal .dlb{padding:12px}
+#q{width:100%}
+#qr{max-height:min(60vh,460px);overflow:auto;margin-top:8px}
+#qr button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;color:var(--ink)}
+#qr button[aria-selected=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+#qr .s{font-size:13px}
+.about p{margin:0 0 12px}
+</style>
+<div id="scrim" hidden data-a="close"></div>
+<aside id="drawer" hidden aria-label="Details"></aside>
+
+<dialog id="pal" aria-label="Search">
+  <div class="dlb">
+    <input type="search" id="q" placeholder="Search initiatives, commitments, dependencies, people" aria-label="Search" autocomplete="off">
+    <div id="qr" role="listbox"></div>
+    <p class="help s" style="margin:8px 4px 0">Arrow keys to move, Enter to open, Esc to close.</p>
+  </div>
+</dialog>
+
+<dialog id="setDlg" aria-labelledby="setT">
+  <div class="dlh"><h2 id="setT">Settings</h2><button class="x" data-a="dclose" aria-label="Close">×</button></div>
+  <div class="dlb">
+    <label class="tog" for="aiOn"><input type="checkbox" id="aiOn"> Use a live AI model for “Summarise risks”</label>
+    <p class="help">Off by default. With it off, or with no key, the button shows a clearly labelled sample summary built from the plan data by simple rules.</p>
+    <label for="apiKey">API key</label>
+    <input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Paste your own key">
+    <p class="help">Kept in this tab’s memory only. It is never saved, logged or put in the address bar, and it is sent only to the endpoint below when you select Summarise risks. Reloading the page forgets it.</p>
+    <button class="btn sm" data-a="clearkey" style="margin-top:8px">Forget key</button>
+    <label for="model">Model</label>
+    <input type="text" id="model" spellcheck="false">
+    <label for="endpoint">Chat completions endpoint</label>
+    <input type="text" id="endpoint" spellcheck="false">
+    <p class="help">Some hosting pages block requests to outside services. If the live call fails, you’ll see the sample summary and the reason.</p>
+    <div class="danger">
+      <b>Demo data</b>
+      <p class="help">Your edits and saved baselines are kept in this browser. Reset puts the original fictional data back.</p>
+      <button class="btn" id="resetBtn" data-a="reset" style="margin-top:10px">Reset demo data</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="aboutDlg" aria-labelledby="abT">
+  <div class="dlh"><h2 id="abT">About</h2><button class="x" data-a="dclose" aria-label="Close">×</button></div>
+  <div class="dlb about">
+    <p><b>Personal demo built by Mahir Miah with Claude. All data is fictional.</b></p>
+    <p>Deployment Planner helps an organisation plan, sequence and track the rollout of AI and technology initiatives across teams, from approved scope to production adoption.</p>
+    <p>Meridian Group, its portfolios, teams, people, dates and numbers are invented for this demo.</p>
+    <p class="s">Shortcuts: <kbd>/</kbd> search · <kbd>Esc</kbd> close panels. Edits stay in your browser; use Settings to reset.</p>
+  </div>
+</dialog>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document.body,{childList:true,subtree:true});
+</script>
+<script>
+{
+/* ---------- reference data (all fictional) ---------- */
+const PF=[['CD','Customer Digital','#2f6fb3'],['PY','Payments','#0f8b8d'],['DP','Data Platform','#5562c9'],['OP','Operations','#c27a12'],['WT','Workforce Tech','#c4532f'],['AI','AI Platform','#a23f97']];
+const TEAMS=[['T1','Experience Engineering','Experience'],['T2','Payments Engineering','Payments'],['T3','Data Foundations','Data'],['T4','Ops Automation','Ops'],['T5','People Systems','People'],['T6','ML Platform','ML Platform']];
+const ST={on:'On track',risk:'At risk',late:'Late',done:'Done',agreed:'Agreed',delivered:'Delivered'};
+const RK={done:0,delivered:0,on:1,agreed:1,risk:2,late:3};
+const CONF={H:'High',M:'Medium',L:'Low'};
+const CHECKS=[['sec','Security review'],['eval','Evaluation passed'],['hitl','Human-in-the-loop defined'],['sup','Support model'],['trn','Training']];
+const VIEWS=[['tracker','Commitment Tracker'],['roadmap','Roadmap'],['dependencies','Dependencies'],['adoption','Adoption & Readiness'],['snapshots','Snapshots']];
+const ROLE_NOTE={delivery:'Delivery Lead: full detail, and you can edit commitments, dependencies and readiness checks.',portfolio:'Portfolio Lead: roll-ups by portfolio and exception lists. Read only.',exec:'Executive: headlines, top risks and critical-path items only.'};
+
+// [id,name,portfolio,team,owner,kind,product,stage,startOffset,endOffset,status,confidence] offsets are days from today
+const INIT=[
+['I01','AI support assistant for web chat','CD','T1','Priya Nair','AI','Customer support','Pilot',-150,120,'risk','M'],
+['I02','Personalised home feed','CD','T1','Arjun Mehta','AI','Customer app','Build',-90,210,'on','H'],
+['I03','Web accessibility uplift','CD','T1','Claire Dubois','Tech','Customer web','Rollout',-200,30,'on','H'],
+['I04','Mobile app sign-in redesign','CD','T1','Jonah Fields','Tech','Customer app','Build',-60,150,'late','L'],
+['I05','Smart refund triage','PY','T2','Tomás Ortega','AI','Refunds','Pilot',-120,90,'risk','M'],
+['I06','Card tokenisation upgrade','PY','T2','Yusuf Demir','Tech','Checkout','Rollout',-240,20,'on','H'],
+['I07','Fraud signal model v2','PY','T6','Daniel Okoro','AI','Fraud','Build',-100,180,'risk','M'],
+['I08','Instant payouts API','PY','T2','Tomás Ortega','Tech','Checkout','Discovery',10,300,'on','M'],
+['I09','Unified customer data layer','DP','T3','Lena Fischer','Tech','Data products','Build',-180,160,'risk','M'],
+['I10','Feature store','DP','T3','Lena Fischer','Tech','ML foundations','Rollout',-220,40,'late','L'],
+['I11','Data quality monitoring','DP','T3','Nadia Petrova','AI','Data products','Pilot',-80,120,'on','H'],
+['I12','Self-serve analytics workspace','DP','T3','Ben Carter','Tech','Data products','Discovery',30,330,'on','M'],
+['I13','Shift scheduling optimiser','OP','T4','Kwame Mensah','AI','Planning','Build',-110,170,'risk','M'],
+['I14','Document intake automation','OP','T4','Mei Lin','AI','Back office','Rollout',-210,15,'on','H'],
+['I15','Supplier invoice matching','OP','T4','Yusuf Demir','AI','Back office','Pilot',-60,140,'on','M'],
+['I16','Asset maintenance forecasting','OP','T4','Ben Carter','AI','Planning','Discovery',20,360,'on','L'],
+['I17','HR policy Q&A assistant','WT','T5','Hana Sato','AI','Employee help','Adopted',-300,-20,'done','H'],
+['I18','New starter journey revamp','WT','T5','Hana Sato','Tech','Employee help','Build',-70,130,'on','M'],
+['I19','Meeting notes summariser','WT','T5','Claire Dubois','AI','Productivity','Pilot',-90,100,'risk','M'],
+['I20','Identity and access modernisation','WT','T5','Jonah Fields','Tech','Productivity','Build',-160,200,'late','L'],
+['I21','Model gateway and guardrails','AI','T6','Daniel Okoro','Tech','AI foundations','Rollout',-260,10,'on','H'],
+['I22','Evaluation harness','AI','T6','Arjun Mehta','Tech','AI foundations','Build',-130,80,'risk','M'],
+['I23','Prompt and policy registry','AI','T6','Sofia Reyes','Tech','AI foundations','Build',-40,160,'on','H'],
+['I24','AI usage cost dashboard','AI','T6','Ben Carter','Tech','AI foundations','Adopted',-200,-30,'done','H'],
+['I25','Agentic workflow pilot','AI','T6','Daniel Okoro','AI','AI foundations','Discovery',40,280,'on','L']];
+
+// [id,initiative,name,owner,dueOffset,status,confidence,criticalPath]
+const MS=[
+['M01','I01','Security review signed off','Sofia Reyes',-20,'done','H',0],
+['M02','I01','Pilot on 5% of web chat traffic','Priya Nair',25,'risk','M',1],
+['M03','I01','Go-live decision','Priya Nair',110,'on','M',0],
+['M04','I02','Ranking model offline evaluation','Arjun Mehta',40,'on','H',0],
+['M05','I02','Beta in customer app','Priya Nair',150,'on','M',0],
+['M06','I03','Audit fixes released','Claire Dubois',-10,'done','H',0],
+['M07','I03','All page templates compliant','Claire Dubois',30,'on','H',0],
+['M08','I04','New sign-in flow in test','Jonah Fields',-14,'late','L',1],
+['M09','I04','App store release','Jonah Fields',140,'risk','L',0],
+['M10','I05','Triage model in shadow mode','Tomás Ortega',-30,'done','H',0],
+['M11','I05','Agent handover rules agreed','Mei Lin',12,'risk','M',1],
+['M12','I05','Pilot with refunds team','Tomás Ortega',80,'on','M',0],
+['M13','I06','Token vault cut-over','Yusuf Demir',18,'on','H',1],
+['M14','I07','Training data access approved','Lena Fischer',-21,'late','L',1],
+['M15','I07','Model v2 offline evaluation passed','Daniel Okoro',90,'on','M',0],
+['M16','I08','API design review','Tomás Ortega',60,'on','M',0],
+['M17','I09','Customer ID resolution live','Lena Fischer',35,'risk','M',1],
+['M18','I09','Consent flags propagated','Nadia Petrova',120,'on','M',0],
+['M19','I10','Online serving in production','Lena Fischer',-7,'late','L',1],
+['M20','I10','First three models migrated','Daniel Okoro',40,'risk','L',0],
+['M21','I11','Alerting on top 20 tables','Nadia Petrova',45,'on','H',0],
+['M22','I12','Workspace discovery complete','Ben Carter',75,'on','M',0],
+['M23','I13','Optimiser pilot in one region','Kwame Mensah',50,'risk','M',1],
+['M24','I13','Planner sign-off on scheduling rules','Kwame Mensah',20,'on','M',0],
+['M25','I14','Intake live for all form types','Kwame Mensah',14,'on','H',0],
+['M26','I14','Human review queue tuned','Mei Lin',-25,'done','H',0],
+['M27','I15','Matching accuracy above target','Yusuf Demir',70,'on','M',0],
+['M28','I16','Data sources confirmed','Ben Carter',45,'on','L',0],
+['M29','I17','Old FAQ portal retired','Hana Sato',-30,'done','H',0],
+['M30','I18','New starter portal live','Hana Sato',60,'on','M',0],
+['M31','I19','Privacy assessment complete','Claire Dubois',-5,'late','M',1],
+['M32','I19','Pilot with three departments','Hana Sato',55,'risk','M',0],
+['M33','I20','Single sign-on for all apps','Jonah Fields',-40,'late','L',0],
+['M34','I20','Legacy directory retired','Jonah Fields',190,'risk','L',0],
+['M35','I21','Guardrails v2 in production','Daniel Okoro',8,'on','H',1],
+['M36','I22','Evaluation suite for five use cases','Arjun Mehta',28,'risk','M',1],
+['M37','I22','Evaluation gates in release pipeline','Arjun Mehta',75,'on','M',0],
+['M38','I23','Registry MVP','Sofia Reyes',50,'on','H',0],
+['M39','I24','Cost dashboard open to all teams','Ben Carter',-35,'done','H',0],
+['M40','I25','Use-case shortlist approved','Daniel Okoro',65,'on','L',0]];
+
+// [id,needs(consumer),from(provider),what,needByOffset,status,criticalPath]
+const DEP=[
+['D01','I01','I21','Guardrails v2 in production',10,'agreed',1],
+['D02','I01','I22','Evaluation suite for support use case',25,'risk',1],
+['D03','I02','I09','Unified customer profile API',60,'risk',1],
+['D04','I02','I10','Online feature serving',30,'late',1],
+['D05','I05','I22','Refund triage evaluation set',15,'risk',1],
+['D06','I05','I06','Tokenised card lookups',20,'agreed',0],
+['D07','I07','I10','Feature store access',-10,'late',1],
+['D08','I07','I09','Customer ID resolution',40,'risk',0],
+['D09','I08','I06','Token vault cut-over',30,'agreed',0],
+['D10','I11','I21','Model gateway access',-20,'delivered',0],
+['D11','I13','I09','Workforce availability feed',45,'risk',1],
+['D12','I13','I20','Role-based access for planners',30,'late',0],
+['D13','I14','I21','Gateway rate limits raised',-15,'delivered',0],
+['D14','I15','I14','Shared document classifier',35,'agreed',0],
+['D15','I16','I11','Sensor data quality checks',90,'agreed',0],
+['D16','I17','I21','Model gateway access',-60,'delivered',0],
+['D17','I19','I20','Single sign-on for summariser app',20,'late',1],
+['D18','I19','I23','Approved prompt templates',40,'agreed',0],
+['D19','I19','I22','Summary quality evaluations',35,'risk',0],
+['D20','I18','I20','Starter accounts auto-provisioned',50,'risk',0],
+['D21','I22','I09','Golden test datasets',20,'risk',1],
+['D22','I23','I21','Policy hooks in gateway',30,'agreed',0],
+['D23','I25','I23','Registry MVP',60,'agreed',0],
+['D24','I25','I22','Agent evaluation harness',80,'agreed',0],
+['D25','I12','I09','Curated customer tables',120,'agreed',0],
+['D26','I03','I04','Shared sign-in components',15,'risk',0],
+['D27','I04','I20','New identity provider',-10,'late',1],
+['D28','I09','I06','Payment events stream',-30,'delivered',0],
+['D29','I10','I21','Gateway model registry hook',5,'agreed',0],
+['D30','I24','I21','Usage telemetry export',-80,'delivered',0]];
+
+// readiness checks (sec,eval,hitl,sup,trn), adoption target, monthly active users for the last 8 months
+const ADOPT={I01:['10110',20000,[0,0,0,0,800,2100,3400,5200]],I02:['11000',150000,[0,0,0,0,0,0,0,0]],I05:['11011',120,[0,0,0,12,25,31,40,46]],I07:['10100',60,[0,0,0,0,0,0,8,14]],I11:['11110',300,[0,0,40,70,110,150,180,210]],I13:['10000',900,[0,0,0,0,0,0,30,45]],I14:['11111',450,[50,120,210,280,330,370,405,430]],I15:['11100',200,[0,0,0,0,10,25,40,62]],I16:['00000',150,[0,0,0,0,0,0,0,0]],I17:['11111',8000,[1200,2600,4100,5300,6100,6800,7300,7650]],I19:['01110',2500,[0,0,0,60,180,320,410,480]],I25:['00000',300,[0,0,0,0,0,0,0,0]]};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const T0=new Date();T0.setHours(0,0,0,0);
+const TODAY=iso(T0);
+const off=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return iso(d)};
+const dd=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fd=s=>s?pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const fn=n=>Number(n).toLocaleString('en-GB');
+const tm=id=>TEAMS.find(t=>t[0]===id)||['','',''];
+const pfn=k=>(PF.find(p=>p[0]===k)||[])[1]||'';
+const pfc=k=>(PF.find(p=>p[0]===k)||[])[2]||'#888';
+const cnt=(xs,f)=>xs.reduce((o,x)=>{const k=f(x);o[k]=(o[k]||0)+1;return o},{});
+const chip=s=>`<span class="chip c-${s}">${ST[s]}</span>`;
+const critChip=c=>c?' <span class="chip crit">Critical path</span>':'';
+
+const mkMs=([id,init,name,owner,due,status,conf,crit])=>({id,init,name,owner,due:off(due),status,conf,crit:!!crit});
+const mkDep=([id,from,to,needs,needBy,status,crit])=>({id,from,to,needs,needBy:off(needBy),status,crit:!!crit});
+
+function defUi(){return{view:'tracker',role:'delivery',pf:'all',tf:'all',rmView:'project',rmScale:'quarter',dfs:'open',dcrit:false,dcell:'',cmpA:'S1',cmpB:'current',model:'gpt-4o-mini',endpoint:'https://api.openai.com/v1/chat/completions'}}
+function seed(){
+  const inits=INIT.map(([id,name,pf,team,owner,kind,product,stage,s,e,status,conf])=>({id,name,pf,team,owner,kind,product,stage,start:off(s),end:off(e),status,conf}));
+  const ms=MS.map(mkMs),deps=DEP.map(mkDep),adopt={};
+  for(const k in ADOPT){const[c,target,series]=ADOPT[k];adopt[k]={checks:Object.fromEntries(CHECKS.map(([key],i)=>[key,c[i]==='1'])),target,series:series.slice()}}
+  // a baseline taken 45 days ago, before some slips
+  const b=JSON.parse(JSON.stringify({inits,ms,deps}));
+  const BM={M02:[10,'on'],M08:[-40,'on'],M09:[110,'on'],M14:[-35,'on'],M17:[20,'on'],M19:[-20,'risk'],M23:[30,'on'],M31:[null,'on'],M34:[150,'on'],M36:[14,'on']};
+  b.ms.forEach(m=>{const x=BM[m.id];if(x){if(x[0]!==null)m.due=off(x[0]);m.status=x[1]}});
+  b.ms=b.ms.filter(m=>m.id!=='M40');b.ms.push(mkMs(['M41','I13','Vendor shortlist for scheduling tool','Kwame Mensah',-10,'on','M',0]));
+  const BI={I20:[150,'risk'],I09:[130,'on'],I04:[120,'on'],I19:[null,'on']};
+  b.inits.forEach(i=>{const x=BI[i.id];if(x){if(x[0]!==null)i.end=off(x[0]);i.status=x[1]}});
+  const BD={D04:[10,'agreed'],D27:[-20,'risk'],D17:[null,'agreed'],D21:[null,'agreed']};
+  b.deps.forEach(d=>{const x=BD[d.id];if(x){if(x[0]!==null)d.needBy=off(x[0]);d.status=x[1]}});
+  return{v:1,inits,ms,deps,adopt,snaps:[{id:'S1',name:'Plan approval baseline',at:off(-45),time:'09:30',data:b}],ui:defUi()};
+}
+const KEY='deployment-planner-demo-v1';
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1&&Array.isArray(s.ms)){s.ui=Object.assign(defUi(),s.ui);return s}}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+let S=load();
+let apiKey='';           // memory only: never saved or logged
+let aiOn=false;          // off by default on every load
+let aiLast='';
+let drawerId='';
+const undo=[];
+
+const I=id=>S.inits.find(x=>x.id===id);
+const pfOk=i=>S.ui.pf==='all'||i.pf===S.ui.pf;
+const gI=()=>S.inits.filter(pfOk);
+const gM=()=>S.ms.filter(m=>{const i=I(m.init);return i&&pfOk(i)});
+const gD=()=>S.deps.filter(d=>{const a=I(d.from),b=I(d.to);return a&&b&&(pfOk(a)||pfOk(b))});
+// anything past its date and not finished counts as late
+const mst=m=>m.status!=='done'&&m.due<TODAY?'late':m.status;
+const dst=d=>d.status!=='delivered'&&d.needBy<TODAY?'late':d.status;
+const missing=i=>{const a=S.adopt[i.id];return a?CHECKS.filter(([k])=>!a.checks[k]).map(c=>c[1]):[]};
+const nOk=i=>5-missing(i).length;
+
+function mutate(fn){undo.push(JSON.stringify({inits:S.inits,ms:S.ms,deps:S.deps,adopt:S.adopt,snaps:S.snaps}));if(undo.length>30)undo.shift();fn();save();render()}
+function setUi(k,v){S.ui[k]=v;save();render()}
+
+/* ---------- Commitment Tracker ---------- */
+function msRow(m){const i=I(m.init),s=mst(m),n=dd(TODAY,m.due);
+  return `<button class="row" data-a="open" data-v="${i.id}">${chip(s)}<span class="m"><span class="t">${esc(m.name)}</span>${critChip(m.crit)}<br><span class="s">${esc(i.name)} · ${esc(m.owner)} · ${CONF[m.conf]} confidence</span></span><span class="d ${s==='late'?'lt':''}">${s==='late'?(-n)+' d late':fd(m.due)}</span></button>`}
+function health(){
+  const pfs=PF.filter(p=>S.ui.pf==='all'||p[0]===S.ui.pf);
+  return `<div class="panel"><h2>Portfolio health</h2><p class="note">Commitments by status in each portfolio</p>${pfs.map(([k,n])=>{const xs=S.ms.filter(m=>(I(m.init)||{}).pf===k),c=cnt(xs,mst),t=xs.length||1;
+    return `<div class="prow"><span class="t">${n}</span><span class="hb" role="img" aria-label="${['done','on','risk','late'].map(s=>(c[s]||0)+' '+ST[s]).join(', ')}">${['done','on','risk','late'].map(s=>c[s]?`<i class="b-${s}" style="width:${c[s]/t*100}%" title="${ST[s]}: ${c[s]}"></i>`:'').join('')}</span><span class="s">${c.late?`<b class="lt">${c.late} late</b> `:''}${c.risk?c.risk+' at risk':''}${!c.late&&!c.risk?'All clear':''}</span></div>`}).join('')}
+    <div class="legend">${['done','on','risk','late'].map(s=>`<span><i class="b-${s}"></i>${ST[s]}</span>`).join('')}</div></div>`}
+function vwTracker(){
+  const role=S.ui.role,ms=gM(),by=cnt(ms,mst);
+  const att=ms.filter(m=>['late','risk'].includes(mst(m))).sort((a,b)=>RK[mst(b)]-RK[mst(a)]||(b.crit-a.crit)||a.due.localeCompare(b.due));
+  const nI=new Set(att.map(m=>m.init)).size,low=ms.filter(m=>m.conf==='L'&&mst(m)!=='done').length;
+  let h=`<div class="hd"><div><h1>${att.length} commitments need attention</h1><p>${by.late||0} late and ${by.risk||0} at risk across ${nI} initiatives. ${low} open commitments have low confidence.</p></div></div>`;
+  const T=[['all','All commitments',ms.length],['on','On track',by.on||0],['risk','At risk',by.risk||0],['late','Late',by.late||0],['done','Done',by.done||0]];
+  h+=`<div class="tiles">${T.map(([k,l,n])=>`<button class="tile ${k}" data-a="tf" data-v="${k}" aria-pressed="${S.ui.tf===k}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>`;
+  const tf=S.ui.tf,flt=tf==='all'?ms:ms.filter(m=>mst(m)===tf);
+  if(role==='exec'){
+    const top=att.filter(m=>m.crit||mst(m)==='late').slice(0,6);
+    h+=`<div class="g2">${health()}<div class="panel"><h2>Top risks</h2><p class="note">Late or critical-path commitments, worst first</p><div class="rows">${top.map(msRow).join('')||'<p class="empty">Nothing late or critical right now.</p>'}</div></div></div>`;
+    if(tf!=='all')h+=`<div class="panel"><h2>${ST[tf]||''} commitments</h2><div class="rows">${flt.map(msRow).join('')||'<p class="empty">None.</p>'}</div></div>`;
+    return h}
+  const soon=ms.filter(m=>mst(m)!=='done'&&m.due>=TODAY&&dd(TODAY,m.due)<=30).sort((a,b)=>a.due.localeCompare(b.due));
+  h+=`<div class="g2"><div class="panel"><h2>Needs attention</h2><p class="note">Late first, then at risk; critical path ahead of the rest</p><div class="rows">${att.map(msRow).join('')||'<p class="empty">Nothing late or at risk.</p>'}</div></div>`;
+  h+=role==='portfolio'?health():`<div class="panel"><h2>Due in the next 30 days</h2><p class="note">${soon.length} open commitments</p><div class="rows">${soon.map(msRow).join('')||'<p class="empty">Nothing due in the next 30 days.</p>'}</div></div>`;
+  h+='</div>';
+  const edit=role==='delivery';
+  const rows=flt.slice().sort((a,b)=>a.due.localeCompare(b.due));
+  h+=`<div class="panel"><div class="ph"><div><h2>All commitments${tf!=='all'?' · '+ST[tf]:''}</h2><p class="note">${rows.length} shown${edit?'. Change a status, date or confidence and it saves in this browser.':'. Switch to Delivery Lead to edit.'}</p></div></div>
+  <div class="scroll"><table class="stack" id="cmtTable"><thead><tr><th>Commitment</th><th>Owner</th><th>Due</th><th>Status</th><th>Confidence</th></tr></thead><tbody>${rows.map(m=>{const i=I(m.init),s=mst(m);
+    return `<tr><td><button class="lk" data-a="open" data-v="${i.id}">${esc(m.name)}</button>${critChip(m.crit)}<br><span class="s">${m.id} · ${esc(i.name)}</span></td><td>${esc(m.owner)}</td>
+    <td>${edit?`<input type="date" id="due-${m.id}" data-e="ms:${m.id}:due" value="${m.due}" aria-label="Due date for ${esc(m.name)}">`:fd(m.due)}</td>
+    <td>${edit?`<select id="st-${m.id}" data-e="ms:${m.id}:status" aria-label="Status for ${esc(m.name)}">${['on','risk','late','done'].map(k=>`<option value="${k}"${m.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select>${s!==m.status?'<span class="warnline">Past due, so it counts as late</span>':''}`:chip(s)}</td>
+    <td>${edit?`<select id="cf-${m.id}" data-e="ms:${m.id}:conf" aria-label="Confidence for ${esc(m.name)}">${['H','M','L'].map(k=>`<option value="${k}"${m.conf===k?' selected':''}>${CONF[k]}</option>`).join('')}</select>`:CONF[m.conf]}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  return h;
+}
+
+/* ---------- Roadmap ---------- */
+const worst=xs=>xs.reduce((w,s)=>({late:3,risk:2,on:1,done:0}[s]>({late:3,risk:2,on:1,done:0}[w])?s:w),'done');
+function vwRoadmap(){
+  const role=S.ui.role,inits=gI(),lw=innerWidth<600?150:240,rows=[];
+  for(const[k,n,c]of PF){const xs=inits.filter(i=>i.pf===k).sort((a,b)=>a.start.localeCompare(b.start));if(!xs.length)continue;rows.push({g:n,c});
+    if(S.ui.rmView==='project')xs.forEach(i=>rows.push({id:i.id,label:i.name,sub:`${i.stage} · ${tm(i.team)[2]}`,start:i.start,end:i.end,st:i.status,c,ms:S.ms.filter(m=>m.init===i.id)}));
+    else [...new Set(xs.map(i=>i.product))].forEach(p=>{const ys=xs.filter(i=>i.product===p),ids=ys.map(i=>i.id);
+      rows.push({id:'P:'+p,label:p,sub:`${ys.length} initiative${ys.length>1?'s':''}`,start:ys.reduce((m,i)=>i.start<m?i.start:m,ys[0].start),end:ys.reduce((m,i)=>i.end>m?i.end:m,ys[0].end),st:worst(ys.map(i=>i.status)),c,ms:S.ms.filter(m=>ids.includes(m.init))})})}
+  const all=rows.filter(r=>!r.g);
+  let h=`<div class="hd"><div><h1>${S.ui.rmView==='project'?all.length+' initiatives':all.length+' products'} on the plan</h1><p>${inits.filter(i=>i.end>=TODAY&&i.start<=off(90)).length} initiatives are active in the next 90 days. Select a row for its commitments and dependencies.</p></div></div>
+  <div class="tools"><div class="seg" role="group" aria-label="Roadmap view">${[['project','Project'],['product','Product']].map(([k,l])=>`<button data-a="rmv" data-v="${k}" aria-pressed="${S.ui.rmView===k}">${l}</button>`).join('')}</div>
+  <div class="seg" role="group" aria-label="Time scale">${[['month','Monthly'],['quarter','Quarterly'],['year','Yearly']].map(([k,l])=>`<button data-a="rms" data-v="${k}" aria-pressed="${S.ui.rmScale===k}">${l}</button>`).join('')}</div></div>`;
+  if(!all.length)return h+'<p class="empty">No initiatives in this portfolio.</p>';
+  const a=all.reduce((m,r)=>r.start<m?r.start:m,TODAY),b=all.reduce((m,r)=>r.end>m?r.end:m,TODAY);
+  const sc=S.ui.rmScale,step=sc==='month'?1:sc==='quarter'?3:12;
+  let s=pd(a);s=new Date(s.getFullYear(),sc==='year'?0:sc==='quarter'?s.getMonth()-s.getMonth()%3:s.getMonth(),1);
+  let e=pd(b);e=new Date(e.getFullYear(),sc==='year'?12:sc==='quarter'?e.getMonth()-e.getMonth()%3+3:e.getMonth()+1,1);
+  const R0=iso(s),span=dd(R0,iso(e)),avail=Math.max(280,($('#view').clientWidth||900)-parseFloat(getComputedStyle($('#view')).paddingLeft)*2-lw-4);
+  const ppd=Math.max(sc==='month'?3.4:sc==='quarter'?1.1:0.32,avail/span),W=Math.round(span*ppd),X=d=>dd(R0,d)*ppd;
+  const cols=[];for(let d=new Date(s);d<e;d=new Date(d.getFullYear(),d.getMonth()+step,1)){const nx=new Date(d.getFullYear(),d.getMonth()+step,1);
+    const l=sc==='month'?d.toLocaleDateString('en-GB',{month:'short'})+(d.getMonth()===0||!cols.length?' '+d.getFullYear():''):sc==='quarter'?`Q${d.getMonth()/3+1} ${d.getFullYear()}`:String(d.getFullYear());
+    cols.push({x:X(iso(d)),w:X(iso(nx))-X(iso(d)),l})}
+  const md=r=>r.ms.filter(m=>role!=='exec'||m.crit).map(m=>{const st=mst(m);return `<i class="dm b-${st}${m.crit?' cm':''}" style="left:${X(m.due)}px" title="${esc(m.name)} · ${fd(m.due)} · ${ST[st]}"></i>`}).join('');
+  h+=`<div class="rmwrap" id="rmwrap"><div class="rm" style="--lw:${lw}px;width:${lw+W}px">
+  <div class="lines" style="left:${lw}px;width:${W}px">${cols.map(c=>`<i style="left:${c.x}px"></i>`).join('')}</div>
+  <div class="rhr"><div class="rl corner">${S.ui.rmView==='project'?'Initiative':'Product'}</div><div class="rmhead" style="width:${W}px">${cols.map(c=>`<span style="left:${c.x}px;width:${c.w}px">${c.l}</span>`).join('')}</div></div>
+  ${rows.map(r=>r.g?`<div class="rg"><div class="rl"><b><i class="sq" style="background:${r.c}"></i>${esc(r.g)}</b></div><div class="rt" style="width:${W}px"></div></div>`
+   :`<div class="rrow" data-a="open" data-v="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.label)}, ${ST[r.st]}, ${fd(r.start)} to ${fd(r.end)}"><div class="rl"><b>${esc(r.label)}</b><small>${ST[r.st]} · ${esc(r.sub)}</small></div><div class="rt" style="width:${W}px"><i class="bar ${r.st}" style="left:${X(r.start)}px;width:${Math.max(4,X(r.end)-X(r.start))}px;background:${r.c}" title="${fd(r.start)} to ${fd(r.end)}"></i>${md(r)}</div></div>`).join('')}
+  <div class="today" style="left:${lw+X(TODAY)}px"><span>Today</span></div></div></div>
+  <div class="legend">${['on','risk','late','done'].map(s=>`<span><i class="dm0 b-${s}"></i>${ST[s]} milestone</span>`).join('')}<span><i class="cr"></i>Critical-path milestone</span><span><i class="tl"></i>Today</span><span>Solid outline: late initiative · dashed: at risk</span>${role==='exec'?'<span>Executive view shows critical-path milestones only</span>':''}</div>`;
+  return h;
+}
+
+/* ---------- Dependencies ---------- */
+function riskItems(){
+  const deps=gD().filter(d=>['late','risk'].includes(dst(d))).sort((a,b)=>RK[dst(b)]-RK[dst(a)]||a.needBy.localeCompare(b.needBy));
+  const ms=gM().filter(m=>mst(m)==='late'||(mst(m)==='risk'&&m.crit)).sort((a,b)=>RK[mst(b)]-RK[mst(a)]||a.due.localeCompare(b.due));
+  const ai=gI().filter(i=>i.kind==='AI'&&['Pilot','Rollout'].includes(i.stage)&&missing(i).length);
+  return{deps,ms,ai};
+}
+function depRows(L,edit){
+  return `<div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>What is needed</th><th>Who needs it from whom</th><th>Need by</th><th>Status</th></tr></thead><tbody>${L.map(d=>{const a=I(d.from),b=I(d.to),s=dst(d),n=dd(TODAY,d.needBy);
+    return `<tr><td>${d.id}</td><td><b>${esc(d.needs)}</b>${critChip(d.crit)}</td><td><button class="lk" data-a="open" data-v="${a.id}">${esc(a.name)}</button> <span class="s">(${tm(a.team)[2]})</span> needs it from <button class="lk" data-a="open" data-v="${b.id}">${esc(b.name)}</button> <span class="s">(${tm(b.team)[2]})</span></td>
+    <td>${fd(d.needBy)}${s==='late'?`<br><span class="s lt">${-n} d late</span>`:''}</td>
+    <td>${edit?`<select id="dst-${d.id}" data-e="dep:${d.id}:status" aria-label="Status for ${d.id}">${['agreed','risk','late','delivered'].map(k=>`<option value="${k}"${d.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select>${s!==d.status?'<span class="warnline">Past need-by date, so it counts as late</span>':''}`:chip(s)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No dependencies match these filters.</td></tr>'}</tbody></table></div>`}
+function aiPanel(){
+  return `<div class="panel" id="aiPanel"><div class="ph"><div><h2>Risk summary</h2><p class="note">Summarises the late and at-risk items in the current portfolio filter, with recommended next actions. ${aiOn&&apiKey?'Live AI is on.':'Live AI is off, so you will get the labelled sample. Turn it on in Settings.'}</p></div><button class="btn hot" data-a="sum">Summarise risks</button></div><div id="aiOut">${aiLast}</div></div>`}
+function vwDeps(){
+  const role=S.ui.role,deps=gD(),by=cnt(deps,dst),critOpen=deps.filter(d=>d.crit&&dst(d)!=='delivered');
+  let h=`<div class="hd"><div><h1>${by.late||0} late and ${by.risk||0} at-risk dependencies</h1><p>${critOpen.length} open dependencies sit on the critical path, ${critOpen.filter(d=>dst(d)!=='agreed').length} of them already late or at risk. ${deps.length} dependencies in total across ${TEAMS.length} teams.</p></div></div>`;
+  if(role==='exec'){
+    const L=deps.filter(d=>['late','risk'].includes(dst(d))).sort((a,b)=>RK[dst(b)]-RK[dst(a)]||(b.crit-a.crit)||a.needBy.localeCompare(b.needBy));
+    return h+aiPanel()+`<div class="panel"><h2>Dependencies to escalate</h2><p class="note">Late and at-risk items only, critical path first</p>${depRows(L,false)}</div>`}
+  const teamsOf=d=>[I(d.from).team,I(d.to).team];
+  h+=`<div class="panel"><h2>Who depends on whom</h2><p class="note">Rows are the team that needs the work, columns the team that provides it. Colour shows the worst open status. Select a cell to filter the list.</p>
+  <div class="scroll"><table class="mx"><thead><tr><th class="r">Needs ↓ · Provides →</th>${TEAMS.map(t=>`<th>${t[2]}</th>`).join('')}</tr></thead><tbody>${TEAMS.map(r=>`<tr><th class="r">${r[1]}</th>${TEAMS.map(c=>{const xs=deps.filter(d=>{const[x,y]=teamsOf(d);return x===r[0]&&y===c[0]});
+    const w=xs.reduce((w,d)=>RK[dst(d)]>RK[w]?dst(d):w,'delivered'),key=r[0]+'>'+c[0];
+    return `<td class="${r[0]===c[0]?'self':''}">${xs.length?`<button class="w-${w}" data-a="dcell" data-v="${key}" aria-pressed="${S.ui.dcell===key}" aria-label="${r[1]} needs ${xs.length} from ${c[1]}, worst ${ST[w]}">${xs.length}</button>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="legend">${['late','risk','agreed','delivered'].map(s=>`<span><i style="background:var(--${s==='agreed'?'okt':s==='delivered'?'donet':s+'t'});border:1px solid var(--line)"></i>${ST[s]}</span>`).join('')}<span>Diagonal: work within one team</span></div></div>`;
+  h+=aiPanel();
+  let L=deps;const f=S.ui.dfs;
+  if(f==='open')L=L.filter(d=>dst(d)!=='delivered');else if(f!=='all')L=L.filter(d=>dst(d)===f);
+  if(S.ui.dcrit)L=L.filter(d=>d.crit);
+  if(S.ui.dcell){const[r,c]=S.ui.dcell.split('>');L=L.filter(d=>{const[x,y]=teamsOf(d);return x===r&&y===c})}
+  L=L.slice().sort((a,b)=>RK[dst(b)]-RK[dst(a)]||(b.crit-a.crit)||a.needBy.localeCompare(b.needBy));
+  h+=`<div class="panel"><h2>Dependency list</h2><p class="note">${L.length} shown${role==='delivery'?'. Change a status and it saves in this browser.':''}</p>
+  <div class="tools"><div class="fchips">${[['open','Open'],['late','Late'],['risk','At risk'],['agreed','Agreed'],['delivered','Delivered'],['all','All']].map(([k,l])=>`<button class="fc" data-a="dfs" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+  <button class="fc" data-a="dcrit" aria-pressed="${S.ui.dcrit}">Critical path only</button>
+  ${S.ui.dcell?(()=>{const[r,c]=S.ui.dcell.split('>');return `<button class="fc" data-a="dcell" data-v="" aria-pressed="true">${tm(r)[2]} needs from ${tm(c)[2]} ×</button>`})():''}</div>
+  ${depRows(L,role==='delivery')}</div>`;
+  return h;
+}
+function sampleText(it){
+  const late=it.deps.filter(d=>dst(d)==='late'),risk=it.deps.filter(d=>dst(d)==='risk'),crit=it.deps.filter(d=>d.crit);
+  if(!it.deps.length&&!it.ms.length&&!it.ai.length)return 'No late or at-risk items in this view. Keep the current plan and check again after the next update.';
+  const byT={};it.deps.forEach(d=>{const t=I(d.to).team;byT[t]=(byT[t]||0)+1});
+  const top=Object.entries(byT).sort((a,b)=>b[1]-a[1])[0];
+  const lm=it.ms.filter(m=>mst(m)==='late');
+  let s=`${late.length} dependencies are late and ${risk.length} are at risk; ${crit.length} of these sit on the critical path.`;
+  if(top&&top[1]>1)s+=` ${tm(top[0])[1]} owes the most (${top[1]} items), so its capacity is the main constraint.`;
+  if(lm.length)s+=` ${lm.length} commitments are past due, including ${lm.slice(0,2).map(m=>`${m.name} [${m.id}]`).join(' and ')}.`;
+  if(it.ai.length)s+=` ${it.ai.length} AI initiatives in pilot or rollout still have readiness gaps.`;
+  const acts=[];
+  late.filter(d=>d.crit).slice(0,2).forEach(d=>acts.push(`Escalate [${d.id}] ${d.needs}: ${tm(I(d.to).team)[1]} is ${-dd(TODAY,d.needBy)} days past the need-by date and it blocks ${I(d.from).name}.`));
+  risk.filter(d=>d.crit).slice(0,1).forEach(d=>acts.push(`Get a firm delivery date for [${d.id}] ${d.needs} before ${fd(d.needBy)}.`));
+  lm.filter(m=>m.crit).slice(0,1).forEach(m=>acts.push(`Agree a recovery plan and new date for [${m.id}] ${m.name} with ${m.owner}.`));
+  it.ai.slice(0,1).forEach(i=>{const x=missing(i);acts.push(`Hold wider rollout of [${i.id}] ${i.name} until ${x.join(' and ').toLowerCase()} ${x.length>1?'are':'is'} complete.`)});
+  if(top&&top[1]>1)acts.push(`Review ${tm(top[0])[1]} capacity at the next planning session and move lower-priority work.`);
+  return s+'\n\nRecommended next actions:\n'+acts.slice(0,5).map((a,i)=>`${i+1}. ${a}`).join('\n');
+}
+const linkIds=t=>t.replace(/\[([DMI]\d\d)\]/g,(x,id)=>`[<button class="idl" data-a="item" data-v="${id}">${id}</button>]`);
+function summaryHtml(kind,txt,based,note){
+  return `<span class="lbl ${kind}">${kind==='live'?'Live AI summary · '+esc(S.ui.model):'Sample summary · built by offline rules, no AI used'}</span>${note?`<p class="note" style="margin-top:8px">${note}</p>`:''}
+  <div class="aiout">${linkIds(esc(txt))}</div><h3>Based on ${based.length} items</h3><p class="note">Check the summary against these. Select one to open it.</p>
+  <div class="fchips">${based.map(([id,n,s])=>`<button class="fc" data-a="item" data-v="${id}">${id} · ${esc(n)} · ${esc(s)}</button>`).join('')}</div>`}
+async function callLLM(it){
+  const payload={today:TODAY,
+    dependencies:it.deps.map(d=>({id:d.id,needed:d.needs,neededBy:I(d.from).name,neededByTeam:tm(I(d.from).team)[1],providedBy:I(d.to).name,providerTeam:tm(I(d.to).team)[1],needByDate:d.needBy,status:ST[dst(d)],criticalPath:d.crit})),
+    commitments:it.ms.map(m=>({id:m.id,name:m.name,initiative:I(m.init).name,owner:m.owner,due:m.due,status:ST[mst(m)],confidence:CONF[m.conf],criticalPath:m.crit})),
+    aiReadinessGaps:it.ai.map(i=>({id:i.id,name:i.name,stage:i.stage,missingChecks:missing(i)}))};
+  const ctl=new AbortController(),tmo=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch(S.ui.endpoint,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
+      body:JSON.stringify({model:S.ui.model,temperature:0.2,messages:[
+        {role:'system',content:'You are a delivery risk analyst for an enterprise rollout plan. Using only the JSON provided, write a plain-English risk summary of at most 110 words, then a line "Recommended next actions:" followed by 3 to 5 numbered actions. Cite item IDs in square brackets, for example [D04]. Do not invent items, dates or numbers.'},
+        {role:'user',content:JSON.stringify(payload)}]})});
+    if(!r.ok)throw new Error(r.status===401?'the key was rejected':'the service answered with status '+r.status);
+    const j=await r.json(),t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+    if(!t)throw new Error('the reply was empty');
+    return String(t).trim();
+  }catch(err){throw new Error(err.name==='AbortError'?'it timed out':err.message==='Failed to fetch'?'the request was blocked or the network is offline':err.message)}
+  finally{clearTimeout(tmo)}
+}
+function paintAi(){const o=$('#aiOut');if(o)o.innerHTML=aiLast}
+async function summarise(){
+  const it=riskItems(),based=[...it.deps.map(d=>[d.id,d.needs,ST[dst(d)]]),...it.ms.map(m=>[m.id,m.name,ST[mst(m)]]),...it.ai.map(i=>[i.id,i.name,missing(i).length+' checks missing'])];
+  if(!aiOn||!apiKey){aiLast=summaryHtml('sample',sampleText(it),based,aiOn?'Live AI is on but no API key has been entered, so this is the sample.':'');paintAi();return}
+  aiLast='<p class="note">Asking the model…</p>';paintAi();
+  try{aiLast=summaryHtml('live',await callLLM(it),based,'Generated by the model from the items listed below. Check it before you act on it.')}
+  catch(err){aiLast=summaryHtml('sample',sampleText(it),based,`The live request failed because ${esc(err.message)}. Some hosting pages block calls to outside services; open the file locally or from your own site to use live summaries. Showing the sample instead.`)}
+  paintAi();
+}
+
+/* ---------- Adoption & Readiness ---------- */
+const CK='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="var(--ok)"/><path d="M6 10.4l2.6 2.6L14.2 7.4" fill="none" stroke="var(--panel)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CR='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="3 2.4"/></svg>';
+const MON=[...Array(8)].map((_,k)=>new Date(T0.getFullYear(),T0.getMonth()-7+k,1).toLocaleDateString('en-GB',{month:'short',year:'2-digit'}));
+function spark(series,target){
+  if(!series.some(v=>v>0))return '<div class="nl">Not launched yet</div>';
+  const W=300,H=96,mx=Math.max(target,...series)*1.08,x=i=>i*W/(series.length-1),y=v=>H-3-(v/mx)*(H-6);
+  const pts=series.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Active users by month from ${MON[0]} to ${MON[7]}: ${series.join(', ')}. Target ${target}."><line x1="0" x2="${W}" y1="${y(target)}" y2="${y(target)}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><polygon points="0,${H} ${pts} ${W},${H}" fill="var(--okt)"/><polyline points="${pts}" fill="none" stroke="var(--ok)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div class="axis"><span>${MON[0]}</span><span>${MON[7]}</span></div>`}
+function vwAdopt(){
+  const role=S.ui.role,xs=gI().filter(i=>i.kind==='AI'&&S.adopt[i.id]);
+  const cur=i=>S.adopt[i.id].series.at(-1),ready=xs.filter(i=>nOk(i)===5);
+  const sc=xs.reduce((a,i)=>a+cur(i),0),stt=xs.reduce((a,i)=>a+S.adopt[i.id].target,0),pct=stt?Math.round(sc/stt*100):0;
+  const live=xs.filter(i=>cur(i)>0).length;
+  let h=`<div class="hd"><div><h1>${ready.length} of ${xs.length} AI initiatives are ready for production</h1><p>${fn(sc)} active users today against a combined target of ${fn(stt)} (${pct}%). An initiative is ready only when all five checks are done.</p></div></div>
+  <div class="tiles"><div class="tile on"><b>${ready.length}</b><span>Production-ready</span></div><div class="tile risk"><b>${xs.length-ready.length}</b><span>Readiness gaps</span></div><div class="tile"><b>${live}</b><span>Live with users</span></div><div class="tile"><b>${pct}%</b><span>Of adoption target</span></div></div>`;
+  if(!xs.length)return h+'<p class="empty">No AI initiatives in this portfolio.</p>';
+  if(role==='exec'){
+    return h+`<div class="panel"><h2>Readiness and adoption</h2><p class="note">Squares are the five readiness checks</p><div class="scroll"><table class="stack"><thead><tr><th>Initiative</th><th>Stage</th><th>Readiness</th><th>Adoption</th></tr></thead><tbody>${xs.map(i=>{const a=S.adopt[i.id],p=Math.round(cur(i)/a.target*100);
+      return `<tr><td><button class="lk" data-a="open" data-v="${i.id}">${esc(i.name)}</button></td><td>${i.stage}</td><td><span class="dots" aria-label="${nOk(i)} of 5 checks">${CHECKS.map(([k])=>`<i class="${a.checks[k]?'y':''}"></i>`).join('')}</span> ${nOk(i)}/5</td><td><div class="prog" style="max-width:160px"><i style="width:${Math.min(100,p)}%"></i></div><span class="s">${fn(cur(i))} of ${fn(a.target)} · ${p}%</span></td></tr>`}).join('')}</tbody></table></div></div>`}
+  const edit=role==='delivery';
+  h+=`<p class="note">${edit?'Select a check to mark it done or not done. ':''}Charts show monthly active users for the last eight months; the dashed line is the target. Sample figures.</p><div class="cards">${xs.map(i=>{const a=S.adopt[i.id],c=cur(i),p=Math.round(c/a.target*100),k=nOk(i);
+    return `<div class="card"><div class="ct"><div><button class="lk t" data-a="open" data-v="${i.id}">${esc(i.name)}</button><div class="s">${pfn(i.pf)} · ${esc(i.owner)}</div></div><span class="chip stg">${i.stage}</span></div>
+    <div><div class="rowx"><b>${k}/5 checks</b><span class="chip ${k===5?'c-on':'c-risk'}">${k===5?'Ready for production':'Not ready'}</span></div>
+    ${CHECKS.map(([ck,l])=>{const y=a.checks[ck],inner=`${y?CK:CR}<span>${l}${y?'':' <span class="s">· to do</span>'}</span>`;return edit?`<button class="ck" data-a="ck" data-v="${i.id}:${ck}" aria-pressed="${y}">${inner}</button>`:`<div class="ck">${inner}</div>`}).join('')}</div>
+    <div><div class="rowx"><b>${fn(c)} active users</b><span class="s">Target ${fn(a.target)} · ${p}%</span></div><div class="prog"><i style="width:${Math.min(100,p)}%"></i></div></div>
+    ${spark(a.series,a.target)}</div>`}).join('')}</div>`;
+  return h;
+}
+
+/* ---------- Snapshots ---------- */
+function diff(a,b){
+  const out=[];
+  const cmp=(kind,xa,xb,df)=>{const ma=new Map(xa.map(x=>[x.id,x])),mb=new Map(xb.map(x=>[x.id,x]));
+    for(const[id,y]of mb){const x=ma.get(id),name=y.name||y.needs;
+      if(!x){out.push({kind,id,name,ch:'Added',to:fd(y[df])});continue}
+      const sh=dd(x[df],y[df]);if(sh)out.push({kind,id,name,ch:sh>0?'Moved later':'Moved earlier',from:fd(x[df]),to:fd(y[df]),sh});
+      if(x.status!==y.status)out.push({kind,id,name,ch:RK[y.status]>RK[x.status]?'Status worse':'Status better',from:ST[x.status],to:ST[y.status]})}
+    for(const[id,x]of ma)if(!mb.has(id))out.push({kind,id,name:x.name||x.needs,ch:'Removed',from:fd(x[df])})};
+  cmp('Commitment',a.ms,b.ms,'due');cmp('Initiative',a.inits,b.inits,'end');cmp('Dependency',a.deps,b.deps,'needBy');
+  const ord=['Moved later','Status worse','Added','Removed','Moved earlier','Status better'];
+  return out.sort((p,q)=>ord.indexOf(p.ch)-ord.indexOf(q.ch)||Math.abs(q.sh||0)-Math.abs(p.sh||0));
+}
+function vwSnaps(){
+  const role=S.ui.role,sn=S.snaps;
+  let A=sn.find(s=>s.id===S.ui.cmpA)||sn[0];
+  const cur={id:'current',name:'Current plan',data:{inits:S.inits,ms:S.ms,deps:S.deps}};
+  let B=S.ui.cmpB==='current'?cur:(sn.find(s=>s.id===S.ui.cmpB)||cur);
+  let h='';
+  let D=[];
+  if(A){D=diff(A.data,B.data);const later=D.filter(x=>x.ch==='Moved later'&&x.kind==='Commitment').length;
+    h+=`<div class="hd"><div><h1>${later} commitments slipped since “${esc(A.name)}”</h1><p>Comparing ${esc(A.name)} (${fd(A.at)}) with ${B.id==='current'?'the current plan':esc(B.name)+' ('+fd(B.at)+')'}. ${D.length} changes in total.</p></div></div>`}
+  else h+=`<div class="hd"><div><h1>No baselines saved yet</h1><p>Save the current plan as a baseline, then compare it later to see what moved.</p></div></div>`;
+  h+=`<div class="g2"><div class="panel"><h2>Save a baseline</h2><p class="note">Stores a copy of the current plan in this browser.</p>
+  <form id="snapForm" class="tools"><input type="text" id="snapName" placeholder="Name, such as Month-end review" aria-label="Baseline name" style="flex:1 1 220px"><button class="btn pri">Save baseline</button></form>
+  ${sn.map(s=>`<div class="snaprow"><div class="m"><span class="t">${esc(s.name)}</span><br><span class="s">${fd(s.at)}${s.time?' · '+esc(s.time):''} · ${s.data.ms.length} commitments, ${s.data.deps.length} dependencies</span></div><button class="btn sm" data-a="cmp" data-v="${s.id}">Compare with current</button><button class="btn sm" data-a="sdel" data-v="${s.id}" aria-label="Delete ${esc(s.name)}">Delete</button></div>`).join('')||'<p class="empty">No baselines yet.</p>'}</div>`;
+  if(A){const C=k=>D.filter(x=>x.ch===k),ml=C('Moved later'),avg=ml.length?Math.round(ml.reduce((a,x)=>a+x.sh,0)/ml.length):0;
+    h+=`<div class="panel"><h2>Compare versions</h2><p class="note">Pick any two versions of the plan</p><div class="tools">
+    <label class="fld" for="cmpA">From <select id="cmpA">${sn.map(s=>`<option value="${s.id}"${s.id===A.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label class="fld" for="cmpB">To <select id="cmpB"><option value="current"${B.id==='current'?' selected':''}>Current plan</option>${sn.map(s=>`<option value="${s.id}"${s.id===B.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+    <div class="tiles" style="margin:0"><div class="tile late"><b>${ml.length}</b><span>Moved later</span><small>${ml.length?'average +'+avg+' days':'none'}</small></div><div class="tile on"><b>${C('Moved earlier').length}</b><span>Moved earlier</span></div><div class="tile risk"><b>${C('Status worse').length}</b><span>Status worse</span></div><div class="tile done"><b>${C('Status better').length}</b><span>Status better</span></div><div class="tile"><b>${C('Added').length}</b><span>Added</span></div><div class="tile"><b>${C('Removed').length}</b><span>Removed</span></div></div></div>`}
+  h+='</div>';
+  if(A){const show=role==='exec'?D.filter(x=>['Moved later','Status worse'].includes(x.ch)).slice(0,8):D,mx=Math.max(1,...D.map(x=>Math.abs(x.sh||0)));
+    h+=`<div class="panel"><h2>What changed</h2><p class="note">${role==='exec'?'Biggest slips and status drops only':'Every change between the two versions, biggest problems first'}</p><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Change</th><th>Before</th><th>After</th><th>Shift</th></tr></thead><tbody>${show.map(x=>`<tr><td><button class="lk" data-a="item" data-v="${x.id}">${esc(x.name)}</button><br><span class="s">${x.id} · ${x.kind}</span></td><td>${x.ch==='Moved later'||x.ch==='Status worse'?`<b class="lt">${x.ch}</b>`:x.ch}</td><td>${esc(x.from||'—')}</td><td>${esc(x.to||'—')}</td><td>${x.sh?`<div class="sh" role="img" aria-label="${x.sh>0?'+':''}${x.sh} days"><i class="mid"></i><i class="${x.sh>0?'pl':'mi'}" style="width:${Math.abs(x.sh)/mx*50}%"></i></div><span class="s">${x.sh>0?'+':''}${x.sh} days</span>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No differences.</td></tr>'}</tbody></table></div></div>`}
+  return h;
+}
+
+/* ---------- drawer ---------- */
+function drawerHtml(id){
+  const close='<button class="x" data-a="close" aria-label="Close">×</button>';
+  if(id.startsWith('P:')){const p=id.slice(2),ys=S.inits.filter(i=>i.product===p);
+    return `<div class="dh"><div><span class="s">Product · ${pfn((ys[0]||{}).pf)}</span><h2>${esc(p)}</h2></div>${close}</div><p class="note">${ys.length} initiatives</p><div class="rows">${ys.map(i=>`<button class="row" data-a="open" data-v="${i.id}">${chip(i.status)}<span class="m"><span class="t">${esc(i.name)}</span><br><span class="s">${i.stage} · ${fd(i.start)} to ${fd(i.end)}</span></span></button>`).join('')}</div>`}
+  const i=I(id);if(!i)return close;
+  const ms=S.ms.filter(m=>m.init===id).sort((a,b)=>a.due.localeCompare(b.due)),needs=S.deps.filter(d=>d.from===id),gives=S.deps.filter(d=>d.to===id),a=S.adopt[id],edit=S.ui.role==='delivery';
+  const dep=(d,o)=>{const x=I(o);return `<button class="row" data-a="open" data-v="${x.id}">${chip(dst(d))}<span class="m"><span class="t">${esc(d.needs)}</span>${critChip(d.crit)}<br><span class="s">${d.id} · ${esc(x.name)} (${tm(x.team)[2]}) · need by ${fd(d.needBy)}</span></span></button>`};
+  return `<div class="dh"><div><span class="s">${pfn(i.pf)} · ${tm(i.team)[1]} · ${i.id}</span><h2>${esc(i.name)}</h2></div>${close}</div>
+  <dl class="kv"><dt>Owner</dt><dd>${esc(i.owner)}</dd><dt>Type</dt><dd>${i.kind==='AI'?'AI initiative':'Technology initiative'}</dd><dt>Product</dt><dd>${esc(i.product)}</dd><dt>Stage</dt><dd>${i.stage}</dd><dt>Dates</dt><dd>${fd(i.start)} to ${fd(i.end)}</dd>
+  <dt>Status</dt><dd>${edit?`<select id="ist" data-e="init:${i.id}:status" aria-label="Initiative status">${['on','risk','late','done'].map(k=>`<option value="${k}"${i.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select>`:chip(i.status)}</dd>
+  <dt>Confidence</dt><dd>${edit?`<select id="icf" data-e="init:${i.id}:conf" aria-label="Initiative confidence">${['H','M','L'].map(k=>`<option value="${k}"${i.conf===k?' selected':''}>${CONF[k]}</option>`).join('')}</select>`:CONF[i.conf]}</dd></dl>
+  <h3>Commitments (${ms.length})</h3><div class="rows">${ms.map(m=>{const s=mst(m);return `<div class="row">${chip(s)}<span class="m"><span class="t">${esc(m.name)}</span>${critChip(m.crit)}<br><span class="s">${m.id} · ${esc(m.owner)} · ${CONF[m.conf]} confidence</span></span><span class="d ${s==='late'?'lt':''}">${fd(m.due)}</span></div>`}).join('')||'<p class="empty">No commitments.</p>'}</div>
+  <h3>Needs from others (${needs.length})</h3><div class="rows">${needs.map(d=>dep(d,d.to)).join('')||'<p class="empty">None.</p>'}</div>
+  <h3>Others need from it (${gives.length})</h3><div class="rows">${gives.map(d=>dep(d,d.from)).join('')||'<p class="empty">None.</p>'}</div>
+  ${a?`<h3>Production readiness · ${nOk(i)}/5</h3>${CHECKS.map(([k,l])=>`<div class="ck">${a.checks[k]?CK:CR}<span>${l}</span></div>`).join('')}<p class="s" style="margin-top:8px">${fn(a.series.at(-1))} active users of a ${fn(a.target)} target</p>`:''}`;
+}
+function openItem(id){
+  if(id[0]==='M'){const m=S.ms.find(x=>x.id===id);if(m)return openDrawer(m.init)}
+  if(id[0]==='D'){const d=S.deps.find(x=>x.id===id);if(d)return openDrawer(d.from)}
+  if(I(id))openDrawer(id);
+}
+let lastFocus=null;
+function openDrawer(id){if(!drawerId)lastFocus=document.activeElement;drawerId=id;paintDrawer();const x=$('#drawer .x');if(x)x.focus()}
+function paintDrawer(){const d=$('#drawer');if(!drawerId){d.hidden=true;$('#scrim').hidden=true;return}d.innerHTML=drawerHtml(drawerId);d.hidden=false;$('#scrim').hidden=false}
+function closeDrawer(){drawerId='';paintDrawer();if(lastFocus&&lastFocus.isConnected)lastFocus.focus()}
+
+/* ---------- render & routing ---------- */
+const VW={tracker:vwTracker,roadmap:vwRoadmap,dependencies:vwDeps,adoption:vwAdopt,snapshots:vwSnaps};
+function render(){
+  const v=VW[S.ui.view]?S.ui.view:'tracker';
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  $('#role').value=S.ui.role;$('#pf').value=S.ui.pf;$('#undoBtn').disabled=!undo.length;$('#roleNote').textContent=ROLE_NOTE[S.ui.role];
+  const prev=$('#rmwrap')?$('#rmwrap').scrollLeft:null;
+  $('#view').innerHTML=VW[v]();
+  const w=$('#rmwrap');if(w){const t=w.querySelector('.today');w.scrollLeft=prev!==null&&rmKeep?prev:Math.max(0,(t?t.offsetLeft:0)-w.clientWidth*0.45)}
+  rmKeep=false;
+  if(drawerId)paintDrawer();
+}
+let rmKeep=false;
+function go(v){if(location.hash!=='#'+v)location.hash=v;else{S.ui.view=v;save();render()}}
+function fromHash(){const h=location.hash.slice(1);if(VW[h]){S.ui.view=h;save()}render();window.scrollTo(0,0)}
+addEventListener('hashchange',fromHash);
+
+$('#pf').insertAdjacentHTML('beforeend',PF.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join(''));
+$('#model').value=S.ui.model;$('#endpoint').value=S.ui.endpoint;
+
+let resetArmed=0;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(a==='view')go(v);
+  else if(a==='tf')setUi('tf',S.ui.tf===v?'all':v);
+  else if(a==='open')openDrawer(v);
+  else if(a==='item'){openItem(v)}
+  else if(a==='close')closeDrawer();
+  else if(a==='rmv')setUi('rmView',v);
+  else if(a==='rms')setUi('rmScale',v);
+  else if(a==='dfs')setUi('dfs',v);
+  else if(a==='dcrit')setUi('dcrit',!S.ui.dcrit);
+  else if(a==='dcell')setUi('dcell',S.ui.dcell===v?'':v);
+  else if(a==='ck'){if(S.ui.role!=='delivery')return;const[id,k]=v.split(':');mutate(()=>{S.adopt[id].checks[k]=!S.adopt[id].checks[k]})}
+  else if(a==='sum')summarise();
+  else if(a==='cmp'){S.ui.cmpA=v;S.ui.cmpB='current';save();render()}
+  else if(a==='sdel'){mutate(()=>{S.snaps=S.snaps.filter(s=>s.id!==v);if(S.ui.cmpA===v)S.ui.cmpA=(S.snaps[0]||{}).id||'';if(S.ui.cmpB===v)S.ui.cmpB='current'})}
+  else if(a==='undo'){if(!undo.length)return;Object.assign(S,JSON.parse(undo.pop()));save();render()}
+  else if(a==='search')openPal();
+  else if(a==='settings'){$('#aiOn').checked=aiOn;$('#apiKey').value=apiKey;$('#setDlg').showModal()}
+  else if(a==='about')$('#aboutDlg').showModal();
+  else if(a==='dclose')b.closest('dialog').close();
+  else if(a==='clearkey'){apiKey='';$('#apiKey').value='';if(S.ui.view==='dependencies')render()}
+  else if(a==='reset'){
+    if(!resetArmed){resetArmed=setTimeout(()=>{resetArmed=0;b.textContent='Reset demo data'},4000);b.textContent='Select again to confirm reset';return}
+    clearTimeout(resetArmed);resetArmed=0;b.textContent='Reset demo data';
+    const keepView=S.ui.view;S=seed();S.ui.view=keepView;undo.length=0;aiLast='';drawerId='';save();
+    $('#model').value=S.ui.model;$('#endpoint').value=S.ui.endpoint;$('#setDlg').close();render();
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='role'){aiLast=aiLast;setUi('role',t.value);return}
+  if(t.id==='pf'){S.ui.dcell='';aiLast='';setUi('pf',t.value);return}
+  if(t.id==='cmpA'){setUi('cmpA',t.value);return}
+  if(t.id==='cmpB'){setUi('cmpB',t.value);return}
+  if(t.id==='aiOn'){aiOn=t.checked;if(S.ui.view==='dependencies')render();return}
+  if(t.id==='model'){S.ui.model=t.value.trim()||defUi().model;t.value=S.ui.model;save();return}
+  if(t.id==='endpoint'){S.ui.endpoint=t.value.trim()||defUi().endpoint;t.value=S.ui.endpoint;save();return}
+  const k=t.dataset.e;if(!k||!t.value)return;
+  const[kind,id,f]=k.split(':'),arr=kind==='ms'?S.ms:kind==='dep'?S.deps:S.inits,o=arr.find(x=>x.id===id);
+  if(o&&o[f]!==t.value){rmKeep=true;mutate(()=>{o[f]=t.value})}
+});
+$('#apiKey').addEventListener('input',e=>{apiKey=e.target.value.trim()});
+$('#setDlg').addEventListener('close',()=>{if(S.ui.view==='dependencies')render()});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='snapForm')return;e.preventDefault();
+  const n=$('#snapName').value.trim()||'Baseline '+fd(TODAY),id='S'+Date.now();
+  mutate(()=>{S.snaps.push({id,name:n,at:TODAY,time:new Date().toTimeString().slice(0,5),data:JSON.parse(JSON.stringify({inits:S.inits,ms:S.ms,deps:S.deps}))});S.ui.cmpA=id;S.ui.cmpB='current'});
+});
+
+/* ---------- search ---------- */
+let idx=[],res=[],sel=0;
+function buildIdx(){
+  idx=[...S.inits.map(i=>({id:i.id,t:i.name,s:`Initiative · ${pfn(i.pf)} · ${i.owner} · ${i.stage}`})),
+    ...S.ms.map(m=>({id:m.id,t:m.name,s:`Commitment · ${I(m.init).name} · ${m.owner} · ${ST[mst(m)]}`})),
+    ...S.deps.map(d=>({id:d.id,t:d.needs,s:`Dependency · ${I(d.from).name} needs ${I(d.to).name} · ${ST[dst(d)]}`})),
+    ...PF.map(p=>({id:'PF:'+p[0],t:p[1],s:'Portfolio · filter every view'})),
+    ...VIEWS.map(v=>({id:'V:'+v[0],t:v[1],s:'Go to view'}))].map(x=>Object.assign(x,{h:(x.t+' '+x.s+' '+x.id).toLowerCase()}));
+}
+function searchPaint(){
+  const q=$('#q').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  res=(q.length?idx.filter(x=>q.every(w=>x.h.includes(w))):idx.filter(x=>x.id.startsWith('V:')||x.id[0]==='I')).slice(0,40);
+  sel=Math.min(sel,Math.max(0,res.length-1));
+  $('#qr').innerHTML=res.map((x,k)=>`<button role="option" id="qo${k}" aria-selected="${k===sel}" data-k="${k}"><span class="t">${esc(x.t)}</span><span class="s">${esc(x.id.includes(':')?'':x.id+' · ')}${esc(x.s)}</span></button>`).join('')||'<p class="empty">No matches.</p>';
+  const o=$('#qo'+sel);if(o)o.scrollIntoView({block:'nearest'});
+}
+function pick(k){const x=res[k];if(!x)return;$('#pal').close();
+  if(x.id.startsWith('PF:')){S.ui.dcell='';setUi('pf',x.id.slice(3))}else if(x.id.startsWith('V:'))go(x.id.slice(2));else openItem(x.id)}
+function openPal(){buildIdx();$('#q').value='';sel=0;searchPaint();$('#pal').showModal();$('#q').focus()}
+$('#q').addEventListener('input',()=>{sel=0;searchPaint()});
+$('#q').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(res.length-1,sel+1);searchPaint()}
+  else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(0,sel-1);searchPaint()}
+  else if(e.key==='Enter'){e.preventDefault();pick(sel)}
+});
+$('#qr').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)pick(+b.dataset.k)});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+document.addEventListener('keydown',e=>{
+  const t=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable;
+  if((e.key==='/'&&!typing)||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')){if(!$('#pal').open){e.preventDefault();openPal()}return}
+  if(e.key==='Escape'&&drawerId&&!document.querySelector('dialog[open]')){closeDrawer();return}
+  if((e.key==='Enter'||e.key===' ')&&t.getAttribute&&t.getAttribute('role')==='button'&&t.dataset.a){e.preventDefault();t.click()}
+});
+
+let lastW=0,rt=0;
+const ro=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w===lastW)return;lastW=w;if(S.ui.view==='roadmap'){clearTimeout(rt);rt=setTimeout(()=>{rmKeep=true;render()},120)}});
+ro.observe($('#view'));
+
+addEventListener('claude:export',e=>e.detail.setRows('#view',S.ms.map(m=>{const i=I(m.init);return{ID:m.id,Commitment:m.name,Initiative:i.name,Portfolio:pfn(i.pf),Owner:m.owner,Due:m.due,Status:ST[mst(m)],Confidence:CONF[m.conf],'Critical path':m.crit?'Yes':'No'}})));
+
+const h0=location.hash.slice(1);if(VW[h0])S.ui.view=h0;
+render();
+}
+</script>
+</body>
+</html>
